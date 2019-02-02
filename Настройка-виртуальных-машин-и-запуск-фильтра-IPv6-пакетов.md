@@ -3,6 +3,7 @@
 
   Подробные инструкции для разных дистрибутивов:
   https://github.com/iovisor/bcc/blob/master/INSTALL.md#older-instructions
+
   Установка qemu:
 
   `sudo apt install qemu`
