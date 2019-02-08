@@ -34,6 +34,8 @@
   Подробные инструкции для разных дистрибутивов:
   https://github.com/iovisor/bcc/blob/master/INSTALL.md#older-instructions
 
+  Устанавливаем git и скачиваем репозиторий.
+
 4.Так как такая система занимает много места в качестве второй системы возьмем Debian jessie.
 
  Скачиваем и конфигурируем ядро.
@@ -60,7 +62,7 @@
 
   `mkdir rootfs`
 
-  `sudo qemu-img create -f raw rootfs.img 5g`
+  `sudo qemu-img create -f raw rootfs.img 3g`
 
   `sudo mkfs.ext3 rootfs.img`
 
@@ -69,6 +71,14 @@
   `sudo debootstrap --arch amd64 jessie rootfs`
 
   `sudo umount rootfs`
+
+  `sudo qemu-system-x86_64 -kernel ./linux-4.19.10/arch/x86_64/boot/bzImage -enable-kvm -cpu host -nographic -append "console=ttyS0 root=/dev/sda rw single" -initrd ./init.img -m 1024 -drive file=./rootfs.img,index=0,media=disk,format=raw`
+
+  `dhclient enp0s3`
+
+  `apt install git`
+
+  И клонируем этот репозиторий.
 
 6. Запускаем виртуальную машину.
 
@@ -85,7 +95,7 @@
 
 После запуска системы настраиваем сеть:
 
-  `dhclient enp0s3`
+  `dhclient enp0s3` (может зависнуть так как пытается делать ping)
 
 Вторая:
   
@@ -106,3 +116,10 @@
 Информация о пакетах, прошедших проверку сохраняется в файл "log.txt" в символьном виде и в файл "log_bin.txt" в виде побайтовых значений.
 
 Продвинутый фильтр сохраняет в разные лог-файлы пакеты, содержащие разные ключевые слова(в примере это слова "delete", "make", "send"). Также в отдельный файл записываются пакеты, не подошедшие по критериям. Данный фильтр находится в папке IPv6FilterAdvanced и работает аналогично стандартному.
+
+Для проверки, на первой машине с установленным Debian jessie компилируем packetSender.c.
+На второй запускаем фильтр, подключая к основному интерфейсу -i enp0s3, затем на первой запускаем скомпилированную программу с ключами 0,1,2.
+0-команда "send"
+1-"delete"
+2-"make"
+Результаты можно видеть в файлах.
