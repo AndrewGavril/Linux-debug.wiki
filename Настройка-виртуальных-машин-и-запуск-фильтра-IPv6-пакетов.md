@@ -1,8 +1,5 @@
 # Linux-debug
-1. Установка bcc на host систему.
-
-  Подробные инструкции для разных дистрибутивов:
-  https://github.com/iovisor/bcc/blob/master/INSTALL.md#older-instructions
+1. Установка qemu на host систему.
 
   Установка qemu:
 
@@ -10,53 +7,46 @@
 
 2. Создание моста на хост системе(Мосту будет автоматически выдан ipv6 адресс):
 
-  `ip link add br0 type bridge`
+  `sudo apt install bridge-utils`
 
-  `ifconfig br0 up`
+  `sudo ip link add br0 type bridge`
+
+  `sudo ifconfig br0 up`
   
-3. Конфигурация и сборка ядра.
+3. Установка ОС виртуальной машины.
 
-Скачиваем и распаковываем файлы ядра:
+  Скачиваем iso-файл дистрибутива Kinux. В нашем случае ubuntu.
+
+  Создаем образ для файловой системы.
+
+  `qemu-img create ubuntu.img 10g`
+
+  Запускаем qemu для установки ОС.
+
+  `sudo qemu-system-x86_64 -hda ubuntu.img -boot d -cdrom ~/Загрузки/ubuntu.iso -m 1024`
+
+  Устанавливаем, а затем можно выключить виртуальную машину и запускать командой:
+
+  'qemu-system-x86_64 -hda ubuntu.img -m 1024 -enable-kvm -cpu host'
+
+  Qemu настроит интернет соединение сам. Теперь установим bcc. (Флаги ядра для bcc установлены в дистрибутивах ubuntu по умолчанию)
+
+  Подробные инструкции для разных дистрибутивов:
+  https://github.com/iovisor/bcc/blob/master/INSTALL.md#older-instructions
+
+4.Так как такая система занимает много места в качестве второй системы возьмем Debian jessie.
+
+ Скачиваем и конфигурируем ядро.
 
 `wget https://cdn.kernel.org/pub/linux/kernel/v4.x/linux-4.20.4.tar.xz`
 
  `tar xf linux-4.20.4.tar.xz`
 
-Приступим к конфигурауии ядра:
+ Приступим к конфигурауии ядра:
 
   `make defconfig`
 
   `make kvmconfig`
-
-  Для машины на которой будут установлены инструменты bcc:
-
-  `make menucofig` (может понадобиться установить дополнительные пакеты, например libncurses5-dev)
-
-  Теперь необходимо установить необходимые флаги:
-
-  `CONFIG_BPF=y`
-
-  `CONFIG_BPF_SYSCALL=y`
-
-  `CONFIG_NET_CLS_BPF=m`
-
-  `CONFIG_NET_ACT_BPF=m`
-
-  `CONFIG_BPF_JIT=y`
-
-  `CONFIG_HAVE_BPF_JIT=y`
-
-  `CONFIG_BPF_EVENTS=y`
-
-  `CONFIG_NET_SCH_SFQ=m`
-
-  `CONFIG_NET_ACT_POLICE=m`
-
-  `CONFIG_NET_ACT_GACT=m`
-
-  `CONFIG_DUMMY=m`
-
-  `CONFIG_VXLAN=m`
 
 4. Создание образа файловой системы для инициализации.
 
@@ -78,11 +68,13 @@
 
 6. Запускаем виртуальную машину.
 
-Генерируем случайный mac для виртуальной машины:
+Генерируем случайный mac для виртуальных машин (они должны отличаться):
 
   `printf 'DE:AD:BE:EF:%02X:%02X\n' $((RANDOM%256)) $((RANDOM%256))`
 
 Запускаем qemu:
+
+  Первая виртуальная машина:
 
   `sudo qemu-system-x86_64 -kernel ./linux-4.19.10/arch/x86_64/boot/bzImage -enable-kvm -cpu host -nographic -append "console=ttyS0 root=/dev/sda rw single" -initrd ./init.img -m 1024 -drive file=./rootfs.img,index=0,media=disk,format=raw -device e1000,netdev=net0,mac=(вставляем сгенерированный mac) -netdev tap,id=net0,script=./qemu-ifup.sh`
 (скрипт из данного репозитория)
@@ -90,6 +82,10 @@
 После запуска системы настраиваем сеть:
 
   `dhclient enp0s3`
+
+Вторая:
+  
+  'qemu-system-x86_64 -hda ubuntu.img -m 1024 -enable-kvm -cpu host -device e1000,netdev=net0,mac=(вставляем сгенерированный mac) -netdev tap,id=net0,script=./qemu-ifup.sh'
 
 Теперь host система и все гостевые системы, запущенный таким образом на компьютере, находятся в одной локальной сети и могут обмениваться пакетами по протоколу IpV6.
 
