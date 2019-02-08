@@ -48,6 +48,10 @@
 
   `make kvmconfig`
 
+  Собираем его.
+
+  `make -j 4`
+
 4. Создание образа файловой системы для инициализации.
 
   `sudo mkinitramfs -o init.img`
